@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline Health</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e6e9ef;--ok:#16a34a;--okb:#e8f6ee;--warn:#d97706;--warnb:#fdf3e2;--bad:#dc2626;--badb:#fdecec;--brand:#7c3aed}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+[hidden]{display:none!important}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;overflow-x:clip}
+.wrap{max-width:1160px;margin:0 auto;padding:24px max(16px,3vw) 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:28px;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:14px;margin-top:4px}
+.tag{font-size:12px;color:var(--muted);background:#eef0f4;border-radius:999px;padding:5px 10px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-size:26px;letter-spacing:-.02em}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi.bad b{color:var(--bad)}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.panel h2{font-size:14px;padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.panel h2 small{font-weight:500;color:var(--muted)}
+.job{display:grid;grid-template-columns:12px minmax(0,1fr) 150px 92px;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.job:last-child{border-bottom:0}
+.job:hover{background:#fafbfc}
+.job.sel{background:#f5f3ff}
+.dot{width:10px;height:10px;border-radius:50%}
+.d-ok{background:var(--ok)}.d-warn{background:var(--warn)}.d-bad{background:var(--bad)}
+.job h3{font-size:14px;font-weight:600}
+.job p{font-size:12px;color:var(--muted)}
+.bars{display:flex;gap:3px;align-items:flex-end;height:28px}
+.bars i{flex:1;background:#d7dbe3;border-radius:2px}
+.bars i.last{background:var(--brand)}
+.bars i.zero{background:var(--bad);height:3px!important}
+.st{font-size:12px;font-weight:600;text-align:center;border-radius:999px;padding:4px 8px;white-space:nowrap}
+.s-ok{background:var(--okb);color:var(--ok)}.s-warn{background:var(--warnb);color:var(--warn)}.s-bad{background:var(--badb);color:var(--bad)}
+.detail{padding:16px}
+.detail h3{font-size:16px;margin-bottom:4px}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 10px;font-size:13px;margin:12px 0}
+.kv span{color:var(--muted)}
+.checks{list-style:none;display:grid;gap:6px;margin-top:8px}
+.checks li{font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.checks li:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--ok)}
+.checks li.f:before{background:var(--bad)}
+.checks li.w:before{background:var(--warn)}
+.slack{padding:12px 16px;display:grid;gap:10px;max-height:420px;overflow:auto}
+.msg{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px}
+.av{width:32px;height:32px;border-radius:8px;background:var(--brand);color:#fff;font-weight:700;display:grid;place-items:center;font-size:13px}
+.msg b{font-size:13px}.msg time{font-size:11px;color:var(--muted);margin-left:6px}
+.msg p{font-size:13px;margin-top:2px}
+.msg code{font-family:"JetBrains Mono",monospace;font-size:12px;background:#f1f5f9;border-radius:4px;padding:1px 5px}
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;font:600 13px Inter;cursor:pointer}
+.btn.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;padding:10px 16px;border-radius:999px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.job{grid-template-columns:12px minmax(0,1fr) 84px}.bars{display:none}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <div><h1 id="title">Pipeline Health</h1><div class="sub">Every scheduled job, checked after each run. Silent failures get flagged, not just crashes.</div></div>
+  <span class="tag">Preview with sample data</span>
+ </header>
+ <div class="kpis">
+  <div class="kpi"><b>9</b><span>Scheduled jobs</span></div>
+  <div class="kpi"><b>7</b><span>Healthy last run</span></div>
+  <div class="kpi bad"><b>2</b><span>Need attention</span></div>
+  <div class="kpi"><b>06:02</b><span>Next run (AEDT)</span></div>
+ </div>
+ <div class="grid">
+  <div class="panel">
+   <h2>Jobs <small>last 14 runs, output count</small></h2>
+   <div id="jobs"></div>
+  </div>
+  <div style="display:grid;gap:16px">
+   <div class="panel"><h2>Run details</h2><div class="detail" id="detail"></div></div>
+   <div class="panel"><h2># pipeline-alerts <small>Slack</small></h2><div class="slack" id="slack"></div></div>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>
+{
+const jobs=[
+ {n:'Trend scraper → Notion',d:'Apify actor, IG + TikTok trending audio',sch:'Daily 5:00 AEDT',s:'bad',st:'0 rows',h:[212,198,230,205,219,240,201,226,214,233,209,221,228,0],why:'Run finished "successfully" with 0 rows. Normal is ~219. Likely the source page layout changed, so the actor matched nothing.',checks:[['f','Output count 0 vs 14-run median 219 (alert threshold: under 40%)'],['','Run exited cleanly, no errors'],['','Heartbeat received'],['w','Selector match rate 0% on 3 of 3 sample pages']]},
+ {n:'Comment digest → Slack',d:'Top questions from new comments',sch:'Daily 7:00 AEDT',s:'ok',st:'Healthy',h:[48,52,61,44,57,63,49,55,58,60,51,47,62,56],why:'Output in normal range.',checks:[['','Output count 56 vs median 55'],['','Slack post delivered'],['','Heartbeat received']]},
+ {n:'Inbox triage agent',d:'Labels brand deals, support, spam; drafts replies',sch:'Every 30 min',s:'warn',st:'Slow',h:[31,28,35,30,33,29,36,32,34,31,30,33,35,12],why:'Last run processed 12 emails, under the usual ~32 for this window. Gmail API returned rate-limit warnings; agent retried and finished. Watching the next run.',checks:[['w','Processed 12 vs median 32'],['','No failed drafts'],['w','3 rate-limit retries (limit 5)'],['','Heartbeat received']]},
+ {n:'Newsletter draft agent',d:'Drafts weekly issue from saved notes',sch:'Sun 18:00 AEDT',s:'ok',st:'Healthy',h:[1,1,1,1,1,1,1,1,1,1,1,1,1,1],why:'Draft created in Notion and sent for review.',checks:[['','1 draft created'],['','Word count 1,140 (target 900 to 1,400)'],['','Links checked, 0 broken']]},
+ {n:'Course feedback → Notion',d:'Form replies tagged by lesson',sch:'Hourly',s:'ok',st:'Healthy',h:[6,9,4,7,8,5,6,10,7,6,8,9,5,7],why:'Output in normal range.',checks:[['','7 rows written'],['','No duplicates (idempotency key)'],['','Heartbeat received']]},
+ {n:'Competitor content tracker',d:'Apify, saves new posts from 40 creators',sch:'Daily 4:00 AEDT',s:'ok',st:'Healthy',h:[84,91,77,88,95,82,90,86,79,93,88,85,91,87],why:'Output in normal range.',checks:[['','87 posts saved'],['','40 of 40 profiles reached'],['','Heartbeat received']]},
+ {n:'Brand deal CRM sync',d:'Inbox deals → Notion pipeline',sch:'Every 2 hours',s:'ok',st:'Healthy',h:[3,2,4,3,1,2,3,5,2,3,4,2,3,3],why:'Output in normal range.',checks:[['','3 deals synced'],['','Amounts parsed for 3 of 3']]},
+ {n:'Script research agent',d:'Pulls sources for next week\'s videos',sch:'Mon 9:00 AEDT',s:'ok',st:'Healthy',h:[12,14,11,13,15,12,14,13,12,16,14,13,12,14],why:'Output in normal range.',checks:[['','14 sources saved'],['','All links resolve']]},
+ {n:'Weekly report',d:'Followers, saves, course sales to Slack',sch:'Mon 8:00 AEDT',s:'bad',st:'Missed',h:[1,1,1,1,1,1,1,1,1,1,1,1,1,0],why:'No heartbeat. The job did not start at its scheduled time, so nothing errored. The missing-run check caught it 15 minutes after the window.',checks:[['f','No heartbeat in 15 min after 8:00 window'],['w','Last success 7 days ago'],['','Scheduler alive (other jobs ran)']]}
+];
+const slack=[
+ ['08:15','Weekly report did not run. No heartbeat 15 min after the 8:00 window. Other jobs ran, so the scheduler is up. Run id <code>wk-1208</code>'],
+ ['07:42','Inbox triage processed 12 emails vs the usual ~32. 3 rate-limit retries. Watching the next run, no action needed yet.'],
+ ['05:06','Trend scraper finished with 0 rows (normal ~219). No error thrown, so this would have looked green. Selector match 0% on sample pages, so the layout probably changed. Run id <code>ts-1208</code>'],
+ ['07:01','Comment digest posted: 56 items. All good.']
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nm=(new URLSearchParams(location.search).get('for')||'').replace(/[^A-Za-z \-']/g,'').slice(0,30);
+if(nm){$('title').textContent=nm.split(' ')[0]+"'s Pipeline Health";}
+const lab={ok:['Healthy','s-ok'],warn:['Watch','s-warn'],bad:['Alert','s-bad']};
+let sel=0;
+function render(){
+ $('jobs').innerHTML=jobs.map((j,i)=>{const mx=Math.max(...j.h)||1;const bars=j.h.map((v,k)=>`<i class="${v===0?'zero':(k===j.h.length-1?'last':'')}" style="height:${Math.max(8,v/mx*100)}%"></i>`).join('');
+  return `<div class="job ${i===sel?'sel':''}" data-i="${i}"><span class="dot d-${j.s}"></span><div><h3>${esc(j.n)}</h3><p>${esc(j.d)} · ${esc(j.sch)}</p></div><div class="bars" aria-hidden="true">${bars}</div><span class="st ${lab[j.s][1]}">${esc(j.st)}</span></div>`}).join('');
+ const j=jobs[sel];
+ $('detail').innerHTML=`<h3>${esc(j.n)}</h3><div class="sub">${esc(j.why)}</div>
+ <div class="kv"><span>Schedule</span><b>${esc(j.sch)}</b><span>Last output</span><b>${j.h[j.h.length-1]}</b><span>14-run median</span><b>${[...j.h].sort((a,b)=>a-b)[7]}</b></div>
+ <ul class="checks">${j.checks.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul>
+ <div class="btns"><button class="btn p" id="rerun">Re-run now</button><button class="btn" id="log">Open run log</button></div>`;
+ $('rerun').onclick=()=>toast('Re-run queued for '+j.n+' (preview)');
+ $('log').onclick=()=>toast('Run log opens in Slack thread (preview)');
+}
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(t._x);t._x=setTimeout(()=>t.hidden=true,1800)}
+$('jobs').addEventListener('click',e=>{const r=e.target.closest('.job');if(r){sel=+r.dataset.i;render()}});
+$('slack').innerHTML=slack.map(([t,m])=>`<div class="msg"><div class="av">PH</div><div><b>Pipeline Health</b><time>${t}</time><p>${m}</p></div></div>`).join('');
+render();
+}
+</script>
+</body>
+</html>
